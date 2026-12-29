@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concert Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0e14; --ink2:#111823; --ink3:#18212e; --line:#233041; --line2:#2e3e52;
+  --text:#e9eef5; --mute:#8696a8; --dim:#56667a;
+  --sodium:#ff9a3c; --sodium2:#ffbe7a; --mint:#5cf2b0; --violet:#b39bff; --rose:#ff7a8a;
+  --sea:#0b1622; --land:#172231; --coast:#34485f;
+  --mono:'JetBrains Mono',ui-monospace,monospace; --disp:'Bricolage Grotesque',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font-family:var(--disp);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 600px at 50% -200px,#1a2433 0%,transparent 70%),var(--ink);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+textarea.in{resize:vertical;color:var(--text)}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 90px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:6px}
+.brand{font-weight:800;font-size:clamp(26px,7vw,40px);letter-spacing:-.02em;line-height:.95}
+.brand span{color:var(--sodium)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.badge{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.badge.demo{border-color:#6b4a1f;color:var(--sodium2);background:#2a1c0c}
+
+nav.tabs{display:flex;gap:4px;background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:4px;margin:16px 0}
+nav.tabs button{flex:1;background:none;border:0;padding:9px 4px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute);cursor:pointer}
+nav.tabs button[aria-selected=true]{background:var(--ink3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+
+/* radar */
+.radar-card{background:linear-gradient(180deg,var(--ink2),#0d131c);border:1px solid var(--line);border-radius:20px;padding:16px;position:relative;overflow:hidden}
+.radar-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.radar-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}}
+.dial{position:relative;width:100%;max-width:400px;aspect-ratio:1;margin:0 auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial svg text{font-family:var(--mono)}
+.sweep{position:absolute;inset:5.5%;z-index:1;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,154,60,0) 0deg,rgba(255,154,60,0) 290deg,rgba(255,154,60,.13) 357deg,rgba(255,190,122,.4) 359.5deg,rgba(255,154,60,0) 360deg);animation:spin 6s linear infinite;pointer-events:none;mix-blend-mode:screen}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sweep{animation:none;opacity:.5}.ping{animation:none!important}}
+.blip{cursor:pointer}
+.blip:hover .core,.blip.sel .core{stroke:#fff;stroke-width:2}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+
+.readout .num{font-family:var(--mono);font-weight:600;font-size:clamp(54px,16vw,84px);line-height:.9;letter-spacing:-.04em;color:var(--sodium)}
+.readout .lbl{font-size:15px;color:var(--mute);margin-top:4px}
+.readout .lbl b{color:var(--text)}
+.meter{margin-top:16px}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.meter-top output{font-size:22px;color:var(--text);letter-spacing:0;text-transform:none;font-weight:600}
+.meter-top output small{font-size:12px;color:var(--mute);font-weight:400}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:6px 0 2px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--sodium) var(--p,30%),var(--line) var(--p,30%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--sodium) var(--p,30%),var(--line) var(--p,30%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--text);margin-top:-9px;border:5px solid var(--sodium);box-shadow:0 0 0 6px rgba(255,154,60,.15)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:5px solid var(--sodium)}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:var(--ink2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--text);color:var(--ink);border-color:var(--text)}
+.chip.mono{font-family:var(--mono);font-size:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;max-width:100%}
+.filters::-webkit-scrollbar{display:none}
+.seg{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 11px;font-size:12px;font-family:var(--mono);color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink3);color:var(--text)}
+
+/* cards */
+.list{display:flex;flex-direction:column;gap:10px}
+.card{display:grid;grid-template-columns:62px 1fr;gap:14px;background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:14px;transition:border-color .2s;scroll-margin:80px}
+.card.sel{border-color:var(--sodium)}
+.card.similar{background:linear-gradient(90deg,rgba(179,155,255,.06),transparent 40%),var(--ink2)}
+.date{border-right:1px solid var(--line);padding-right:12px;text-align:center;font-family:var(--mono)}
+.date .m{font-size:11px;color:var(--sodium);letter-spacing:.12em}
+.date .d{font-size:28px;font-weight:600;line-height:1.05}
+.date .w{font-size:11px;color:var(--mute);letter-spacing:.08em}
+.who{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.who .plus{color:var(--mute);font-weight:500;font-size:15px}
+.who button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.who button:hover{text-decoration-color:var(--sodium)}
+.evname{font-size:13px;color:var(--mute);margin-top:2px}
+.where{font-size:14px;margin-top:6px;color:#c9d3df}
+.sale{font-size:13px;color:var(--sodium2);margin-top:5px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.tag{font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:5px;background:var(--ink3);color:var(--mute);border:1px solid var(--line)}
+.tag.dist{color:var(--mint);border-color:#1f4a3a;background:#0f241c}
+.tag.fest{color:var(--sodium2);border-color:#5a3a12;background:#24180a}
+.tag.sim{color:var(--violet);border-color:#3b3166;background:#181430}
+.tag.new{color:var(--ink);background:var(--mint);border-color:var(--mint);font-weight:600}
+.tag.warn{color:var(--rose);border-color:#5a2430;background:#221016}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
+.tix{font-size:13px;font-weight:700;text-decoration:none;background:var(--sodium);color:var(--ink);padding:6px 12px;border-radius:8px;white-space:nowrap}
+.lnk{font-size:13px;font-weight:600;text-decoration:none;color:var(--text);border:1px solid var(--line2);padding:5px 10px;border-radius:8px;white-space:nowrap;background:var(--ink3)}
+.empty{text-align:center;color:var(--mute);padding:40px 16px;border:1px dashed var(--line2);border-radius:16px}
+
+/* calendar */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.calhead h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.calhead button{background:var(--ink2);border:1px solid var(--line2);border-radius:10px;width:40px;height:36px;cursor:pointer;font-size:16px}
+.calhead button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-family:var(--mono);font-size:10px;color:var(--dim);text-align:center;letter-spacing:.1em;padding-bottom:4px}
+.day{aspect-ratio:1/1.05;background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:5px 4px;font-family:var(--mono);font-size:12px;color:var(--mute);display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.day.out{background:none;border-color:transparent}
+.day.has{color:var(--text);cursor:pointer;border-color:var(--line2)}
+.day.today{box-shadow:inset 0 0 0 1px var(--mint)}
+.day.on{background:var(--text);color:var(--ink);border-color:var(--text)}
+.day .dots{display:flex;gap:3px;flex-wrap:wrap}
+.day .dots i{width:7px;height:7px;border-radius:50%;background:var(--sodium)}
+.day .dots i.s{background:none;box-shadow:inset 0 0 0 2px var(--violet)}
+.day .dots i.f{background:var(--sodium2);border-radius:1px;transform:rotate(45deg)}
+.day.on .dots i{background:var(--ink);box-shadow:none}
+.calnote{font-size:13px;color:var(--mute);margin:14px 0 10px}
+
+/* artists */
+.search{width:100%;background:var(--ink2);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
+.search:focus{border-color:var(--sodium)}
+.arow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 2px;border:0;border-bottom:1px solid var(--line);width:100%;background:none;text-align:left;cursor:pointer}
+.arow:hover .n{color:var(--sodium2)}
+.arow .n{font-weight:700}
+.arow .s{font-size:12px;color:var(--mute);grid-column:1/-1}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;grid-column:1/-1}
+.bar i{display:block;height:100%;background:var(--sodium)}
+.arow.similar .bar i{background:var(--violet)}
+.arow.muted{opacity:.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-family:var(--mono);font-size:22px}
+.stat span{font-size:12px;color:var(--mute)}
+
+/* artist sheet */
+.scrim{position:fixed;inset:0;background:rgba(4,7,11,.72);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--ink2);border:1px solid var(--line2);border-bottom:0;border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:86vh;overflow:auto;padding:18px 16px 28px}
+@media(min-width:640px){.scrim{align-items:center}.sheet{border-bottom:1px solid var(--line2);border-radius:20px;max-width:560px}}
+.sheet h2{margin:0;font-size:26px;letter-spacing:-.02em;line-height:1.05}
+.sheet .x{float:right;background:var(--ink3);border:1px solid var(--line2);border-radius:10px;width:36px;height:36px;cursor:pointer}
+.sheet .why{font-size:14px;color:#c2ccd8;margin:8px 0 14px;line-height:1.45}
+.mini{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.mini .dt{font-family:var(--mono);font-size:12px;color:var(--sodium)}
+.mini small{color:var(--mute);display:block}
+
+/* setup */
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.panel h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.panel p{margin:6px 0;color:#c2ccd8;font-size:14px;line-height:1.5}
+.step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink3);border:1px solid var(--line2);font-family:var(--mono);font-size:12px;flex:none}
+.step.ok{background:var(--mint);color:var(--ink);border-color:var(--mint)}
+label.f{display:block;font-size:12px;color:var(--mute);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:12px 0 5px}
+.in{width:100%;background:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none}
+.in:focus{border-color:var(--sodium)}
+.row{display:flex;gap:8px;align-items:center}
+.row .in{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.btn{background:var(--sodium);color:var(--ink);border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;margin-top:12px}
+.btn.ghost{background:var(--ink3);color:var(--text);border:1px solid var(--line2);font-weight:600;padding:9px 12px;margin:0;font-size:13px;white-space:nowrap}
+.codebox{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.codebox code,.codebox pre{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--mint);margin:0}
+.codebox pre{white-space:pre;max-height:300px}
+.pl{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pl small{color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;color:#c2ccd8}
+.note{font-size:13px;color:var(--sodium2);background:#24180a;border:1px solid #5a3a12;border-radius:10px;padding:10px 12px;margin-top:10px;line-height:1.45}
+.note.good{color:var(--mint);background:#0f241c;border-color:#1f4a3a}
+.err{color:var(--rose);background:#221016;border-color:#5a2430}
+.sec{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.sec code{font-family:var(--mono);color:var(--mint);font-size:12px}
+.sec small{color:var(--mute);display:block;margin-top:2px}
+[hidden]{display:none!important}
+footer{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:26px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">Concert<span>/</span>Radar</div>
+      <div class="sub" id="sub">Santa Monica, CA</div>
+    </div>
+    <span class="badge" id="badge">Live</span>
+  </header>
+
+  <div class="note" id="notice" hidden style="margin-top:14px"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="radar" aria-selected="true">Radar</button>
+    <button role="tab" data-tab="calendar" aria-selected="false">Calendar</button>
+    <button role="tab" data-tab="artists" aria-selected="false">Artists</button>
+    <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
+  </nav>
+
+  <!-- RADAR -->
+  <section id="tab-radar">
+    <div class="radar-card">
+      <div class="radar-grid">
+        <div class="dial" id="dial">
+          <div class="sweep"></div>
+          <svg id="svg" viewBox="-200 -200 400 400" aria-label="Map of shows by distance and direction from home"></svg>
+        </div>
+        <div>
+          <div class="readout">
+            <div class="num" id="count">00</div>
+            <div class="lbl" id="countLbl">shows within <b>60 mi</b></div>
+          </div>
+          <div class="meter">
+            <div class="meter-top"><span>Distance from home</span><output id="radOut">60 mi</output></div>
+            <input type="range" id="radius" min="0" max="1000" value="500" aria-label="Radius in miles">
+            <div class="presets" id="presets"></div>
+            <div id="edge" style="font-size:12px;color:var(--mute);margin-top:10px"></div>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--sodium)"></i>Your artists</span>
+            <span><i style="border:2px solid var(--violet);width:10px;height:10px"></i>Similar</span>
+            <span><i style="background:var(--sodium2);border-radius:2px;transform:rotate(45deg)"></i>Festival</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="filters"></div>
+      <div class="seg" id="sort">
+        <button data-sort="date" aria-pressed="true">Date</button>
+        <button data-sort="dist" aria-pressed="false">Miles</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="tab-calendar" hidden>
+    <div class="calhead">
+      <button id="calPrev" aria-label="Previous month">‹</button>
+      <h2 id="calTitle"></h2>
+      <button id="calNext" aria-label="Next month">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="calnote" id="calNote"></div>
+    <div class="list" id="calList"></div>
+  </section>
+
+  <!-- ARTISTS -->
+  <section id="tab-artists" hidden>
+    <div class="stats" id="stats"></div>
+    <input class="search" id="q" placeholder="Search artists…" autocomplete="off">
+    <div class="filters" id="afilters" style="margin:10px 0 2px"></div>
+    <div id="alist"></div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="tab-setup" hidden>
+    <div class="panel" id="artifactNote" hidden>
+      <h3>Preview mode</h3>
+      <p>This copy is a design preview with demo data. The key tests and Connect Spotify only work on your own GitHub Pages copy of this page, because a preview can't reach outside services. The README walks through it.</p>
+    </div>
+
+    <div class="panel">
+      <h3><span class="step" id="st1">1</span>Test your keys</h3>
+      <p>Paste each key and tap Test. Nothing you type here is saved or sent anywhere except to the service being tested.</p>
+      <label class="f" for="tmk">Ticketmaster Consumer Key</label>
+      <div class="row"><input class="in" id="tmk" autocomplete="off" spellcheck="false"><button class="btn ghost" id="tmTest">Test</button></div>
+      <div id="tmMsg"></div>
+      <label class="f" for="lfk">Last.fm API key (optional, for similar artists)</label>
+      <div class="row"><input class="in" id="lfk" autocomplete="off" spellcheck="false"><button class="btn ghost" id="lfTest">Test</button></div>
+      <div id="lfMsg"></div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="step" id="st2">2</span>Connect Spotify</h3>
+      <p>In your Spotify developer app, add this exact <b>Redirect URI</b>:</p>
+      <div class="codebox"><code id="redir"></code><button class="btn ghost" data-copy="redir">Copy</button></div>
+      <label class="f" for="cid">Client ID</label>
+      <input class="in" id="cid" autocomplete="off" spellcheck="false">
+      <label class="f" for="csec">Client Secret</label>
+      <input class="in" id="csec" type="password" autocomplete="off" spellcheck="false">
+      <p style="font-size:12px;color:var(--mute)">Your Client Secret stays in this browser tab only long enough to finish connecting. It's never saved. Spotify will ask to let this app see your top artists, followed artists, liked songs and playlists.</p>
+      <button class="btn" id="connect">Connect Spotify</button>
+      <div id="authMsg"></div>
+      <div id="resultPanel" hidden>
+        <p style="margin-top:14px"><b>Your playlists.</b> Tick the ones to track.</p>
+        <div id="playlists"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="step" id="st3">3</span>Build my config</h3>
+      <p>Pick your settings, then copy the result over <code>config.json</code> in your GitHub repo.</p>
+      <div class="grid2">
+        <div><label class="f" for="cAlert">Alert radius (mi)</label><input class="in" id="cAlert" type="number" min="5" max="500" value="60"></div>
+        <div><label class="f" for="cMax">Track out to (mi)</label><input class="in" id="cMax" type="number" min="10" max="500" value="250"></div>
+        <div><label class="f" for="cMode">Email me</label><select class="in" id="cMode"><option value="instant">Right away</option><option value="weekly">Weekly</option></select></div>
+        <div><label class="f" for="cDay">Digest day</label><select class="in" id="cDay"><option>sunday</option><option>monday</option><option>tuesday</option><option>wednesday</option><option>thursday</option><option>friday</option><option>saturday</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="cLiked" checked> Include artists from my Liked Songs</label>
+      <label class="chk"><input type="checkbox" id="cFollow" checked> Include artists I follow</label>
+      <label class="chk"><input type="checkbox" id="cSale" checked> Alert me 48 hours before tickets or presales open</label>
+      <label class="f" for="cMute">Muted artists (one per line; no shows, no emails)</label>
+      <textarea class="in" id="cMute" rows="3" spellcheck="false"></textarea>
+      <label class="f" for="cExtra">Extra artists to track that aren't in my Spotify (one per line)</label>
+      <textarea class="in" id="cExtra" rows="2" spellcheck="false"></textarea>
+      <div class="codebox" style="margin-top:12px"><pre id="cfg"></pre><button class="btn ghost" data-copy="cfg">Copy</button></div>
+    </div>
+
+    <div class="panel">
+      <h3><span class="step" id="st4">4</span>Add your GitHub secrets</h3>
+      <p>In your repo: Settings → Secrets and variables → Actions → New repository secret. Values you entered above get a Copy button here.</p>
+      <div id="secrets"></div>
+      <div class="note good">Then run Actions → Concert Radar → Run workflow → mode <b>check</b>. It tests every key and tells you exactly which one is wrong. When it's all green, run it again in mode <b>scan</b>.</div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+<div id="sheetHost"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cr.' + k, JSON.stringify(v)); } catch {} },
+};
+const ss = {
+  get(k) { try { return sessionStorage.getItem('cr.' + k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem('cr.' + k, v); } catch {} },
+  del(k) { try { sessionStorage.removeItem('cr.' + k); } catch {} },
+};
+const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '');
+
+/* ───────── geometry ───────── */
+const rad = (d) => d * Math.PI / 180;
+function hav(a, b) { const dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 7917.6 * Math.asin(Math.min(1, Math.sqrt(h))); }
+function brg(a, b) { const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat)); const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon)); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+/* rough drive time: roads ≈ 1.2× straight-line; streets, then arterials, then freeway. Same formula as the emails. */
+function driveMinutes(mi) { const road = mi * 1.2; const a = Math.min(road, 4), b = Math.min(Math.max(road - 4, 0), 16), c = Math.max(road - 20, 0); return Math.round((a / 25 + b / 45 + c / 65) * 60); }
+function fmtDrive(mi) { const m = driveMinutes(mi); if (m < 60) return `~${Math.max(5, Math.round(m / 5) * 5)} min`; const h = Math.floor(m / 60), r = Math.round((m % 60) / 15) * 15; return r === 60 ? `~${h + 1} h` : r ? `~${h} h ${r} min` : `~${h} h`; }
+
+/* ───────── map outlines (Natural Earth, public domain): land rings + state borders, delta-encoded lon/lat ×1000 ───────── */
+const LAND = '-66977,44815,-3308,-1165,-764,-1329,1109,-646,-4035,-382,-440,-1935,-540,-432,-604,687,536,403,-580,-388,558,-1202,-903,-1300,115,2458,-792,-324,302,-1216,-907,613,987,-1226,-1030,-115,1267,-383,483,-1138,-425,924,162,-637,-943,240,1008,-493,-1332,-294,705,-652,-4507,-2344,-637,-1171,1454,-4556,-363,-1626,-1332,734,-1109,1908,209,1059,-1091,1064,-1624,-272,-237,647,-2445,-102,0,514,-2376,-519,1041,-170,-393,-416,749,-459,-403,-246,-2481,910,-1962,148,-907,-619,277,199,-569,184,-104,-704,-1062,-556,-432,240,248,-295,-1116,-561,108,-539,-363,134,637,-1503,-1084,110,-885,347,-407,1166,-1890,2190,-1278,-36,-464,-758,-911,355,-475,327,-404,944,-1494,1148,-1785,19,0,-451,-2852,7,-3751,1165,94,214,-2401,-182,-40,138,-61,27,57,2,54,-98,-18,90,-43,37,-61,-20,0,-38,-22,33,-14,292,-50,114,-188,227,-313,226,-155,74,-111,97,-61,27,-58,5,18,-12,7,-20,-11,0,-7,15,-7,-5,-11,28,-57,-13,3,-42,-18,-12,-72,32,-36,0,-29,39,33,32,3,30,-50,113,-40,49,-32,24,-29,17,-14,-2,-11,4,-14,-4,-22,2,-4,-3,-68,3,-4,-9,-68,2,-7,-7,-33,-5,-3,-13,-15,-7,-46,34,-101,13,-83,36,-90,18,-90,44,-72,130,-180,102,-126,42,-112,-24,-172,12,-130,54,-446,-19,-54,80,-137,52,43,130,-36,54,25,100,-57,49,25,233,-205,62,-44,71,33,90,32,-27,-57,98,-400,231,-220,338,-392,302,-83,279,220,138,-97,206,-278,37,-259,216,-119,600,105,30,36,-208,342,-140,-396,502,201,93,537,-49,83,91,162,-96,-159,101,-176,-69,97,111,-446,-104,-267,111,-108,-41,65,-231,-90,-66,-392,250,-105,-71,29,248,166,-146,-897,822,-61,758,-619,767,320,381,-144,-59,169,671,-504,1398,497,876,47,2519,842,-50,-900,91,8,371,115,-263,194,299,-363,221,313,59,-364,-32,-551,1462,911,-228,1069,-43,130,-240,-511,-537,601,565,-29,-621,-248,113,-87,-349,566,309,136,670,-561,966,27576,0,14,376,569,-643,3017,-677,3229,250,4238,-1773,1576,-1233,386,-1717,-1012,-1530,493,-376,7762,3335,4010,229,1656,2224,1426,-377;-118425,32803,-76,47,-108,164,15,22,245,-218;-119566,33247,-15,29,47,10,90,-44,11,-19,-40,-8;-118313,33301,-152,22,-25,35,15,24,-11,34,-87,22,-32,39,68,0,44,-36,18,7,104,-39,61,-73;-120250,34002,205,35,-4,-34,69,-20,11,-30,-155,-58;-119933,34061,14,18,158,-23,126,-42,69,42,43,-22,-36,-39,-202,-37,-115,22,0,52;-118245,33715,-18,10,18,10,-4,15,-3,-13,-18,-9,14,31,29,6,4,-8,-22,-7,7,-22,-11,-5;-87846,18197,-191,678,-842,-987,-2103,-78,-461,-572,1008,-1130,-1307,-47,-504,-1515,-1897,1680,-3629,-246,-7221,3362,-706,1065,454,177,-299,184,360,676,-616,1194,-1994,1855,263,29,-465,127,-331,462,324,-79,-1112,505,277,268,-572,-158,-22,375,346,268,-396,453,-303,-24,-180,390,-558,181,11,584,-594,61,-1062,1031,-911,1704,-14,532,-530,123,-36,173,-320,165,-50,-172,-180,22,-821,457,248,-314,-108,-493,180,-245,51,-734,266,-400,745,-490,123,-402,144,44,277,-432,259,-63,140,-685,753,-662,169,-522,-36,324,378,-378,760,-2158,288,-253,162,236,806,-885,-576,-564,-353,688,-1735,1192,-108,1221,-1019,749,69,227,-123,-218,-367,-27,-1386,1015,-32,119,738,14,216,-272,147,54,-187,74,-11,215,-126,-44,241,137,-32,479,-904,861,-723,379,-141,589,-151,152,-18,-139,-43,120,-7,323,-281,154,-4,263,-342,348,29,111,-97,75,108,-19,32,108,-255,171,-58,206,-101,59,-100,253,2401,182,-94,-214,3751,-1165,2852,-7,0,451,1699,-3,1580,-1164,404,-944,475,-327,911,-355,824,908,918,-114,608,-522,1689,-2834,1969,-457,-756,-3355,2030,-3887,1397,-580,2981,292,1152,2596,2203,584,1390,-453';
+const BORDERS = '-114720,32719,252,126,-51,185,-190,61,-21,215,3,99,201,147,-10,376,100,159,302,174,-252,197,-86,255,-165,162,-11,227,76,99,-183,890,384,52,219,-119,104,170,-4,806,5007,-1,-3,-5667;-124213,41998,4214,-3,0,-2995,2623,-1873,2743,-2126';
+const CITIES = [ // name, lat, lon, show when radius is between min and max miles
+  ['Venice', 33.985, -118.4695, 5, 11], ['Hollywood', 34.0928, -118.3287, 9, 24], ['LAX', 33.9416, -118.4085, 9, 30],
+  ['Downtown LA', 34.0522, -118.2437, 14, 110], ['Malibu', 34.0259, -118.7798, 16, 70], ['Pasadena', 34.1478, -118.1445, 22, 70],
+  ['Long Beach', 33.7701, -118.1937, 25, 110], ['Anaheim', 33.8366, -117.9143, 38, 130], ['Ventura', 34.2805, -119.2945, 60, 170],
+  ['Riverside', 33.9806, -117.3755, 62, 200], ['Santa Barbara', 34.4208, -119.6982, 95, 500], ['Palm Springs', 33.8303, -116.5453, 112, 500],
+  ['Bakersfield', 35.3733, -119.0187, 110, 500], ['San Diego', 32.7157, -117.1611, 118, 500], ['Las Vegas', 36.1699, -115.1398, 232, 500],
+];
+let MAP = null; // [{closed, pts:[{d,b}]}] built once home is known
+function buildMap(home) {
+  const decode = (str) => str.split(';').filter(Boolean).map((r) => { const n = r.split(',').map(Number); const pts = []; let x = 0, y = 0; for (let i = 0; i < n.length; i += 2) { x += n[i]; y += n[i + 1]; pts.push([x / 1000, y / 1000]); } return pts; });
+  const polar = ([lon, lat]) => { const p = { lat, lon }; return { d: hav(home, p), b: rad(brg(home, p)) }; };
+  // the dial's distance scale is curved, so straight map edges need extra points to bend correctly
+  const densify = (pts, closed) => {
+    const out = [];
+    const n = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const pa = polar(a), pb = polar(b);
+      const len = hav({ lat: a[1], lon: a[0] }, { lat: b[1], lon: b[0] });
+      const nearest = Math.min(pa.d, pb.d);
+      const piece = Math.max(0.5, nearest * 0.12);
+      const k = Math.min(40, Math.max(1, Math.ceil(len / piece)));
+      for (let j = 0; j < k; j++) out.push(j ? polar([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]) : pa);
+    }
+    if (!closed) out.push(polar(pts[pts.length - 1]));
+    return out;
+  };
+  MAP = [
+    ...decode(LAND).map((r) => ({ closed: true, pts: densify(r, true) })),
+    ...decode(BORDERS).map((r) => ({ closed: false, pts: densify(r, false) })),
+  ];
+}
+
+/* ───────── demo data (fictional bands, real venues) ───────── */
+function demoData() {
+  const home = { name: 'Santa Monica, CA', lat: 34.0195, lon: -118.4912 };
+  const V = {
+    bowl: ['Hollywood Bowl', 'Los Angeles', 'CA', 34.1122, -118.3391],
+    greek: ['Greek Theatre', 'Los Angeles', 'CA', 34.1196, -118.2966],
+    wiltern: ['The Wiltern', 'Los Angeles', 'CA', 34.0617, -118.3089],
+    troub: ['Troubadour', 'West Hollywood', 'CA', 34.0815, -118.3893],
+    fonda: ['The Fonda Theatre', 'Los Angeles', 'CA', 34.1016, -118.3268],
+    forum: ['Kia Forum', 'Inglewood', 'CA', 33.9583, -118.3419],
+    belasco: ['The Belasco', 'Los Angeles', 'CA', 34.0420, -118.2560],
+    obs: ['The Observatory', 'Santa Ana', 'CA', 33.6997, -117.9195],
+    glass: ['The Glass House', 'Pomona', 'CA', 34.0587, -117.7519],
+    sbbowl: ['Santa Barbara Bowl', 'Santa Barbara', 'CA', 34.4317, -119.6900],
+    hobsd: ['House of Blues', 'San Diego', 'CA', 32.7110, -117.1600],
+    pappy: ["Pappy & Harriet's", 'Pioneertown', 'CA', 34.1556, -116.4970],
+    polo: ['Empire Polo Club', 'Indio', 'CA', 33.6836, -116.2380],
+    tmob: ['T-Mobile Arena', 'Las Vegas', 'NV', 36.1029, -115.1784],
+  };
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const inHours = (h) => new Date(Date.now() + h * 36e5).toISOString();
+  const mk = (i, artists, venue, inDays, o = {}) => {
+    const [name, city, state, lat, lon] = V[venue];
+    return {
+      id: 'demo' + i, name: o.name || artists.map((a) => a[0]).join(' / '), url: null,
+      localDate: day(inDays), localTime: o.time || '20:00:00', status: o.status || 'onsale',
+      venue: { id: venue, name, city, state, lat, lon },
+      distance: Math.round(hav(home, { lat, lon }) * 10) / 10, bearing: Math.round(brg(home, { lat, lon })),
+      festival: !!o.fest, lineup: [], price: o.price || null, sales: o.sales || null, source: 'ticketmaster',
+      artists: artists.map(([n, t]) => ({ name: n, tier: t })), tier: artists.some((a) => a[1] === 'favorite') ? 'favorite' : 'similar',
+      because: o.because || [], firstSeen: o.new ? new Date(Date.now() - 864e5).toISOString() : null,
+    };
+  };
+  const F = 'favorite', S = 'similar';
+  const shows = [
+    mk(1, [['Velvet Static', F]], 'troub', 4, { price: { min: 32, max: 32 }, new: true }),
+    mk(2, [['The Coastline Ghosts', F]], 'wiltern', 9, { price: { min: 45, max: 119 } }),
+    mk(3, [['Marigold Engine', S]], 'fonda', 13, { price: { min: 38, max: 65 }, because: ['Velvet Static'] }),
+    mk(4, [['Night Bus Choir', F]], 'bowl', 22, { time: '19:30:00', new: true, sales: { publicStart: inHours(70), presales: [{ name: 'Artist presale', start: inHours(22) }, { name: 'Venue presale', start: inHours(46) }] } }),
+    mk(5, [['Paper Satellites', F]], 'belasco', 27, { price: { min: 35, max: 55 } }),
+    mk(6, [['Lowtide Saints', S]], 'obs', 31, { because: ['The Coastline Ghosts', 'Paper Satellites'], price: { min: 29, max: 40 } }),
+    mk(7, [['The Coastline Ghosts', F]], 'sbbowl', 34, { price: { min: 59, max: 159 } }),
+    mk(8, [['Hollow Orchard', F]], 'greek', 41, { price: { min: 55, max: 189 }, status: 'rescheduled' }),
+    mk(9, [['Kite Weather', F], ['Marigold Engine', S]], 'pappy', 46, { price: { min: 40, max: 40 }, new: true }),
+    mk(10, [['Night Bus Choir', F]], 'hobsd', 52, { price: { min: 42, max: 89 } }),
+    mk(11, [['Sundial Youth', S]], 'glass', 58, { because: ['Kite Weather'] }),
+    mk(12, [['Hollow Orchard', F]], 'forum', 66, { sales: { publicStart: inHours(120), presales: [] } }),
+    mk(13, [['Paper Satellites', F], ['Kite Weather', F], ['Lowtide Saints', S]], 'polo', 110, { fest: true, name: 'Desert Bloom Festival', price: { min: 399, max: 1149 }, time: '12:00:00' }),
+    mk(14, [['Velvet Static', F]], 'tmob', 88, { price: { min: 79, max: 350 } }),
+    mk(15, [['Paper Satellites', F]], 'troub', 9, { price: { min: 30, max: 30 } }),
+  ];
+  const names = [['Velvet Static', F, 38, ['Top artists · last 6 months', 'Liked songs']], ['The Coastline Ghosts', F, 33, ['Top artists · all time', 'Playlist · Road Trip']], ['Night Bus Choir', F, 29, ['Followed on Spotify', 'Liked songs']], ['Hollow Orchard', F, 22, ['Playlist · Road Trip']], ['Paper Satellites', F, 18, ['Liked songs']], ['Kite Weather', F, 12, ['Followed on Spotify']], ['Quiet Arcade', F, 9, ['Liked songs']], ['Marigold Engine', S, 2.4], ['Lowtide Saints', S, 1.9], ['Sundial Youth', S, 1.2]];
+  const becauseOf = { 'Marigold Engine': ['Velvet Static'], 'Lowtide Saints': ['The Coastline Ghosts', 'Paper Satellites'], 'Sundial Youth': ['Kite Weather'] };
+  const artists = names.map(([name, tier, score, sources]) => ({ name, tier, score, tmMatched: name !== 'Quiet Arcade', shows: shows.filter((s) => s.artists.some((a) => a.name === name)).length, sources, because: becauseOf[name] }));
+  return { demo: true, generatedAt: new Date(Date.now() - 3 * 3600e3).toISOString(), home, maxRadiusMiles: 250, alertRadiusMiles: 60, emailMode: 'instant', stats: { favorites: 7, similar: 3, ticketmasterMatches: 9 }, artists, shows };
+}
+
+/* ───────── state ───────── */
+let DATA = null;
+const S = { radius: store.get('radius', 60), filter: store.get('filter', 'all'), sort: store.get('sort', 'date'), sel: null, afilter: 'all', q: '', month: null, day: null, muted: store.get('muted', []) };
+const MIN_R = 5;
+let MAX_R = 250;
+// slider is logarithmic so the near range gets room
+const toR = (v) => Math.round(MIN_R * Math.pow(MAX_R / MIN_R, v / 1000));
+const toV = (r) => Math.round(1000 * Math.log(r / MIN_R) / Math.log(MAX_R / MIN_R));
+
+/* ───────── helpers ───────── */
+const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WD = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+function parts(s) { if (!s.localDate) return null; const [y, m, d] = s.localDate.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return { m: MON[m - 1], d, w: WD[dt.getUTCDay()], y }; }
+function time12(t) { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
+function price(p) { if (!p) return ''; const f = (n) => '$' + Math.round(n); return (p.resale ? 'from ' : '') + (p.min === p.max ? f(p.min) : `${f(p.min)}–${f(p.max)}`); }
+const isNew = (s) => s.firstSeen && (Date.now() - Date.parse(s.firstSeen)) < 7 * 864e5;
+function ago(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); if (m < 60) return `${m}m ago`; const h = Math.round(m / 60); if (h < 48) return `${h}h ago`; return `${Math.round(h / 24)}d ago`; }
+function when(iso, tz) { const d = new Date(iso); return `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz || 'America/Los_Angeles' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz || 'America/Los_Angeles' })}`; }
+function upcomingSales(s) {
+  if (!s.sales) return [];
+  const now = Date.now(), out = [];
+  for (const p of s.sales.presales || []) if (Date.parse(p.start) > now) out.push({ label: p.name, at: p.start });
+  if (s.sales.publicStart && Date.parse(s.sales.publicStart) > now) out.push({ label: 'On sale to everyone', at: s.sales.publicStart });
+  return out.sort((a, b) => a.at.localeCompare(b.at));
+}
+function calUrl(s) {
+  if (s.calendar) return s.calendar;
+  if (!s.localDate) return null;
+  const ymd = s.localDate.replace(/-/g, ''); let dates;
+  if (s.localTime) {
+    const [h, m] = s.localTime.split(':').map(Number);
+    const end = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8), h + 3, m)).toISOString().replace(/[-:]/g, '').slice(0, 15);
+    dates = `${ymd}T${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}00/${end}`;
+  } else {
+    const n = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+    dates = `${ymd}/${n}`;
+  }
+  const who = s.artists.map((a) => a.name).join(', ');
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: s.festival && s.name ? s.name : who, dates, ctz: s.timezone || 'America/Los_Angeles', location: [s.venue.name, s.venue.city, s.venue.state].filter(Boolean).join(', '), details: [who, s.url ? 'Tickets: ' + s.url : ''].filter(Boolean).join('\n') });
+}
+
+const isMuted = (name) => S.muted.includes(norm(name));
+const liveShows = () => DATA.shows.filter((s) => !s.artists.every((a) => isMuted(a.name)));
+const FILTERS = [['all', 'All'], ['favorite', 'My artists'], ['similar', 'Similar'], ['festival', 'Festivals'], ['new', 'New'], ['sale', 'On sale soon']];
+const passes = (s, f) => f === 'all' || (f === 'festival' ? s.festival : f === 'new' ? isNew(s) : f === 'sale' ? upcomingSales(s).length > 0 : s.tier === f);
+const inView = () => liveShows().filter((s) => s.distance <= S.radius && passes(s, S.filter));
+const byDate = (a, b) => (a.localDate || '9').localeCompare(b.localDate || '9') || (a.localTime || '').localeCompare(b.localTime || '') || a.distance - b.distance;
+function visibleShows() { return inView().sort(S.sort === 'dist' ? (a, b) => a.distance - b.distance || byDate(a, b) : byDate); }
+
+/* ───────── radar dial ───────── */
+const R0 = 178; // px radius of the dial in the viewBox
+function ringValues(R) {
+  const nice = [1, 2, 5, 10, 15, 25, 50, 75, 100, 150, 250, 500];
+  const pick = (x) => nice.reduce((b, n) => Math.abs(n - x) < Math.abs(b - x) ? n : b, nice[0]);
+  return [...new Set([pick(R * 0.1), pick(R * 0.3), pick(R * 0.6)].filter((v) => v < R * 0.92))].concat(R);
+}
+const scaleRaw = (d) => R0 * Math.sqrt(d / S.radius);
+const scale = (d) => scaleRaw(Math.min(d, S.radius));
+
+function mapSvg() {
+  if (!MAP) return '';
+  let land = '', borders = '';
+  for (const ring of MAP) {
+    let dstr = '';
+    for (let i = 0; i < ring.pts.length; i++) {
+      const p = ring.pts[i], r = Math.min(scaleRaw(p.d), R0 * 30);
+      dstr += (i ? 'L' : 'M') + (r * Math.sin(p.b)).toFixed(1) + ' ' + (-r * Math.cos(p.b)).toFixed(1);
+    }
+    if (ring.closed) land += dstr + 'Z'; else borders += dstr;
+  }
+  const home = DATA.home;
+  const labels = CITIES.filter(([, , , lo, hi]) => S.radius >= lo && S.radius <= hi).map(([name, lat, lon]) => {
+    const p = { lat, lon }, d = hav(home, p); if (d > S.radius * 0.93) return '';
+    const b = rad(brg(home, p)), r = scaleRaw(d), x = r * Math.sin(b), y = -r * Math.cos(b);
+    const left = x > R0 * 0.45;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="#5d7388"/><text x="${(x + (left ? -5 : 5)).toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}" fill="#6f859b" font-family="JetBrains Mono" font-size="8.5">${esc(name)}</text>`;
+  }).join('');
+  return `<g clip-path="url(#dialClip)"><path d="${land}" fill="var(--land)" stroke="var(--coast)" stroke-width="1" stroke-linejoin="round"/><path d="${borders}" fill="none" stroke="var(--coast)" stroke-width=".8" stroke-dasharray="3 3" opacity=".7"/>${labels}</g>`;
+}
+
+function drawDial() {
+  const svg = $('#svg');
+  const rings = ringValues(S.radius);
+  const shows = inView();
+  // nudge shows that share a venue so each blip is tappable
+  const byVenue = {};
+  shows.forEach((s) => { (byVenue[s.venue.id || s.venue.name] ||= []).push(s); });
+  let blips = '';
+  const ordered = [...shows].sort((a, b) => (a.tier === 'favorite') - (b.tier === 'favorite')); // favorites on top
+  for (const s of ordered) {
+    const group = byVenue[s.venue.id || s.venue.name];
+    const k = group.indexOf(s), n = group.length;
+    const r = scale(s.distance) + (n > 1 ? (k - (n - 1) / 2) * 9 : 0);
+    const a = (s.bearing - 90) * Math.PI / 180;
+    const x = Math.max(4, r) * Math.cos(a), y = Math.max(4, r) * Math.sin(a);
+    const fav = s.tier === 'favorite';
+    const col = s.festival ? 'var(--sodium2)' : fav ? 'var(--sodium)' : 'var(--violet)';
+    const shape = s.festival
+      ? `<rect class="core" x="-6" y="-6" width="12" height="12" rx="2" transform="rotate(45)" fill="${col}"/>`
+      : fav ? `<circle class="core" r="6" fill="${col}"/>` : `<circle class="core" r="5.5" fill="var(--ink)" stroke="${col}" stroke-width="2.5"/>`;
+    const ping = isNew(s) ? `<circle class="ping" r="6" fill="none" stroke="${col}" stroke-width="1.5"/>` : '';
+    blips += `<g class="blip${S.sel === s.id ? ' sel' : ''}" data-id="${esc(s.id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><title>${esc(s.artists.map((x) => x.name).join(', '))} · ${esc(s.venue.city)} · ${s.distance} mi</title><circle r="14" fill="transparent"/>${ping}${shape}</g>`;
+  }
+  const ringSvg = rings.map((v, i) => {
+    const r = scale(v), last = i === rings.length - 1;
+    return `<circle r="${r.toFixed(1)}" fill="none" stroke="${last ? 'var(--line2)' : '#3a4c62'}" stroke-width="${last ? 1.5 : 1}" ${last ? '' : 'stroke-dasharray="2 4"'}/>
+      <text x="${(r * 0.7071 + 3).toFixed(1)}" y="${(-r * 0.7071 - 3).toFixed(1)}" fill="#8da2b8" font-family="JetBrains Mono" font-size="10" paint-order="stroke" stroke="var(--sea)" stroke-width="3">${v} mi</text>`;
+  }).join('');
+  const ticks = Array.from({ length: 72 }, (_, i) => {
+    const a = i * 5 * Math.PI / 180, long = i % 18 === 0, r1 = R0 + 4, r2 = R0 + (long ? 12 : i % 2 ? 6 : 8);
+    return `<line x1="${(r1 * Math.sin(a)).toFixed(1)}" y1="${(-r1 * Math.cos(a)).toFixed(1)}" x2="${(r2 * Math.sin(a)).toFixed(1)}" y2="${(-r2 * Math.cos(a)).toFixed(1)}" stroke="${long ? 'var(--mute)' : 'var(--line2)'}" stroke-width="${long ? 1.5 : 1}"/>`;
+  }).join('');
+  svg.innerHTML = `
+    <defs><clipPath id="dialClip"><circle r="${R0}"/></clipPath></defs>
+    <circle r="${R0}" fill="var(--sea)"/>
+    ${mapSvg()}
+    ${ringSvg}
+    ${ticks}
+    <text y="${-R0 - 18}" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono" font-size="11" font-weight="600">N</text>
+    <text x="${R0 + 22}" y="4" text-anchor="middle" fill="var(--mute)" font-family="JetBrains Mono" font-size="10">E</text>
+    <text y="${R0 + 26}" text-anchor="middle" fill="var(--mute)" font-family="JetBrains Mono" font-size="10">S</text>
+    <text x="${-R0 - 22}" y="4" text-anchor="middle" fill="var(--mute)" font-family="JetBrains Mono" font-size="10">W</text>
+    ${blips}
+    <circle r="4.5" fill="var(--mint)"/><circle r="9" fill="none" stroke="var(--mint)" stroke-opacity=".45"/>`;
+}
+
+/* ───────── show card ───────── */
+function card(s) {
+  const p = parts(s);
+  const names = s.artists.map((a) => a.name);
+  const btn = (n) => `<button data-artist="${esc(n)}">${esc(n)}</button>`;
+  const who = names.length > 2 ? `${btn(names[0])}, ${btn(names[1])} <span class="plus">+${names.length - 2}</span>` : names.map(btn).join(' <span class="plus">&amp;</span> ');
+  const showName = s.name && norm(s.name) !== norm(names.join('')) && !names.some((n) => norm(s.name) === norm(n));
+  const sales = upcomingSales(s);
+  const tags = [
+    `<span class="tag dist">${s.distance} mi · ${fmtDrive(s.distance)}</span>`,
+    s.price ? `<span class="tag">${price(s.price)}</span>` : '',
+    s.festival ? `<span class="tag fest">Festival</span>` : '',
+    s.tier === 'similar' && s.because?.length ? `<span class="tag sim">Like ${esc(s.because.slice(0, 2).join(' & '))}</span>` : '',
+    isNew(s) ? `<span class="tag new">New</span>` : '',
+    /resched|postpon/i.test(s.status) ? `<span class="tag warn">${esc(s.status)}</span>` : '',
+  ].join('');
+  const cal = calUrl(s);
+  const acts = [
+    s.url ? `<a class="tix" href="${esc(s.url)}" target="_blank" rel="noopener">Tickets</a>` : '',
+    s.altUrl ? `<a class="lnk" href="${esc(s.altUrl)}" target="_blank" rel="noopener">Also on SeatGeek</a>` : '',
+    cal ? `<a class="lnk" href="${esc(cal)}" target="_blank" rel="noopener">+ Calendar</a>` : '',
+  ].join('');
+  return `<article class="card ${s.tier}${S.sel === s.id ? ' sel' : ''}" id="c-${esc(s.id)}" data-id="${esc(s.id)}">
+    <div class="date">${p ? `<div class="m">${p.m}</div><div class="d">${p.d}</div><div class="w">${p.w}</div>` : '<div class="w">TBA</div>'}</div>
+    <div>
+      <div class="who">${who}</div>
+      ${showName ? `<div class="evname">${esc(s.name)}</div>` : ''}
+      <div class="where">${esc(s.venue.name)} · ${esc(s.venue.city)}${s.venue.state && s.venue.state !== 'CA' ? ', ' + esc(s.venue.state) : ''}${s.localTime ? ' · ' + time12(s.localTime) : ''}</div>
+      ${sales.map((x) => `<div class="sale">${esc(x.label)}: ${esc(when(x.at, s.timezone))}</div>`).join('')}
+      <div class="tags">${tags}</div>
+      ${acts ? `<div class="acts">${acts}</div>` : ''}
+    </div>
+  </article>`;
+}
+
+function renderRadar() {
+  const v = toV(S.radius);
+  const rng = $('#radius'); rng.value = v; rng.style.setProperty('--p', (v / 10) + '%');
+  $('#radOut').textContent = `${S.radius} mi`;
+  $('#edge').textContent = `The edge of the dial is roughly a ${fmtDrive(S.radius).slice(1)} drive.`;
+  const shows = visibleShows();
+  $('#count').textContent = String(shows.length).padStart(2, '0');
+  const fl = FILTERS.find((f) => f[0] === S.filter)[1].toLowerCase();
+  $('#countLbl').innerHTML = `${S.filter === 'all' ? '' : esc(fl) + ' · '}show${shows.length === 1 ? '' : 's'} within <b>${S.radius} mi</b>`;
+  $('#presets').innerHTML = [10, 25, 60, 100, MAX_R].filter((x, i, a) => x <= MAX_R && a.indexOf(x) === i)
+    .map((r) => `<button class="chip mono" data-r="${r}" aria-pressed="${S.radius === r}">${r}</button>`).join('');
+  const pool = liveShows().filter((s) => s.distance <= S.radius);
+  $('#filters').innerHTML = FILTERS.map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${S.filter === k}">${l} <span style="opacity:.55">${pool.filter((s) => passes(s, k)).length}</span></button>`).join('');
+  $('#sort').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sort === S.sort));
+  $('#list').innerHTML = shows.length ? shows.map(card).join('')
+    : `<div class="empty">Nothing within ${S.radius} mi${S.filter !== 'all' ? ' for this filter' : ''}.<br>Drag the dial out a little further.</div>`;
+  drawDial();
+}
+
+/* ───────── calendar ───────── */
+const todayYMD = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function renderCalendar() {
+  const shows = inView().filter((s) => s.localDate).sort(byDate);
+  const months = [...new Set(shows.map((s) => s.localDate.slice(0, 7)))];
+  const thisMonth = todayYMD().slice(0, 7);
+  if (!months.includes(thisMonth)) months.unshift(thisMonth);
+  months.sort();
+  if (!S.month || !months.includes(S.month)) S.month = months.find((m) => m >= thisMonth && shows.some((s) => s.localDate.startsWith(m))) || thisMonth;
+  const idx = months.indexOf(S.month);
+  const [y, m] = S.month.split('-').map(Number);
+  $('#calTitle').textContent = `${MONTHS[m - 1]} ${y}`;
+  $('#calPrev').disabled = idx <= 0; $('#calNext').disabled = idx >= months.length - 1;
+  $('#calPrev').onclick = () => { S.month = months[idx - 1]; S.day = null; renderCalendar(); };
+  $('#calNext').onclick = () => { S.month = months[idx + 1]; S.day = null; renderCalendar(); };
+  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const byDay = {};
+  shows.filter((s) => s.localDate.startsWith(S.month)).forEach((s) => { (byDay[s.localDate] ||= []).push(s); });
+  if (S.day && !byDay[S.day]) S.day = null;
+  let html = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) html += '<div class="day out"></div>';
+  const today = todayYMD();
+  for (let d = 1; d <= days; d++) {
+    const ymd = `${S.month}-${String(d).padStart(2, '0')}`, list = byDay[ymd] || [];
+    const dots = list.slice(0, 4).map((s) => `<i class="${s.festival ? 'f' : s.tier === 'similar' ? 's' : ''}"></i>`).join('');
+    html += `<${list.length ? 'button' : 'div'} class="day${list.length ? ' has' : ''}${ymd === today ? ' today' : ''}${ymd === S.day ? ' on' : ''}" ${list.length ? `data-day="${ymd}" aria-label="${MONTHS[m - 1]} ${d}: ${list.length} show${list.length === 1 ? '' : 's'}"` : ''}><span>${d}</span><span class="dots">${dots}</span></${list.length ? 'button' : 'div'}>`;
+  }
+  $('#cal').innerHTML = html;
+  const list = S.day ? byDay[S.day] : shows.filter((s) => s.localDate.startsWith(S.month));
+  const fl = S.filter === 'all' ? '' : ` · filter: ${FILTERS.find((f) => f[0] === S.filter)[1]}`;
+  $('#calNote').textContent = S.day ? `${list.length} show${list.length === 1 ? '' : 's'} on ${MONTHS[+S.day.slice(5, 7) - 1]} ${+S.day.slice(8)} · tap the day again to see the whole month` : `${list.length} show${list.length === 1 ? '' : 's'} this month within ${S.radius} mi${fl}`;
+  $('#calList').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">No shows this month within ${S.radius} mi.<br>Change the distance on the Radar tab to see more.</div>`;
+}
+$('#cal').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (!b) return; S.day = S.day === b.dataset.day ? null : b.dataset.day; renderCalendar(); });
+
+/* ───────── artists ───────── */
+function renderArtists() {
+  const st = DATA.stats || {};
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${st.favorites ?? '–'}</b><span>your artists</span></div>
+    <div class="stat"><b>${st.similar ?? '–'}</b><span>similar</span></div>
+    <div class="stat"><b>${liveShows().length}</b><span>shows ≤ ${DATA.maxRadiusMiles} mi</span></div>`;
+  const AF = [['all', 'All'], ['favorite', 'My artists'], ['similar', 'Similar'], ['touring', 'Touring nearby'], ...(S.muted.length ? [['muted', 'Muted']] : [])];
+  if (S.afilter === 'muted' && !S.muted.length) S.afilter = 'all';
+  $('#afilters').innerHTML = AF.map(([k, l]) => `<button class="chip" data-af="${k}" aria-pressed="${S.afilter === k}">${l}</button>`).join('');
+  const q = S.q.trim().toLowerCase();
+  const list = DATA.artists.filter((a) => (S.afilter === 'all' || (S.afilter === 'touring' ? a.shows > 0 : S.afilter === 'muted' ? isMuted(a.name) : a.tier === S.afilter)) && (!q || a.name.toLowerCase().includes(q)));
+  const maxF = Math.max(1, ...DATA.artists.filter((a) => a.tier === 'favorite').map((a) => a.score));
+  const maxS = Math.max(0.1, ...DATA.artists.filter((a) => a.tier === 'similar').map((a) => a.score));
+  $('#alist').innerHTML = list.length ? list.map((a) => {
+    const pct = Math.round(100 * a.score / (a.tier === 'favorite' ? maxF : maxS));
+    const meta = a.tier === 'similar' ? `Similar to ${esc((a.because || []).slice(0, 3).join(', '))}` : esc((a.sources || []).join(' · '));
+    const right = isMuted(a.name) ? `<span class="tag">muted</span>` : a.shows ? `<span class="tag dist">${a.shows} show${a.shows === 1 ? '' : 's'}</span>` : a.tmMatched === false ? `<span class="tag">no listings found</span>` : `<span class="tag">no shows</span>`;
+    return `<button class="arow ${a.tier}${isMuted(a.name) ? ' muted' : ''}" data-artist="${esc(a.name)}"><div class="n">${esc(a.name)}</div><div>${right}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="s">${meta}${a.tracks ? ` · ${a.tracks} track${a.tracks === 1 ? '' : 's'}` : ''}</div></button>`;
+  }).join('') : `<div class="empty">No artists match.</div>`;
+}
+
+/* ───────── artist sheet ───────── */
+function openArtist(name) {
+  const a = DATA.artists.find((x) => x.name === name) || { name, tier: 'favorite', sources: [] };
+  const shows = DATA.shows.filter((s) => s.artists.some((x) => x.name === name)).sort(byDate);
+  const rankList = DATA.artists.filter((x) => x.tier === a.tier);
+  const rank = rankList.findIndex((x) => x.name === name) + 1;
+  const why = a.tier === 'similar'
+    ? `Not in your Spotify. Suggested because you listen to ${esc((a.because || []).join(', ') || 'similar artists')}.`
+    : `${rank ? `#${rank} of ${rankList.length} of your artists. ` : ''}${a.sources?.length ? 'From: ' + esc(a.sources.join(' · ')) + '.' : ''}${a.tracks ? ` ${a.tracks} track${a.tracks === 1 ? '' : 's'} saved.` : ''}`;
+  const muted = isMuted(name);
+  const rows = shows.map((s) => { const p = parts(s); const sale = upcomingSales(s)[0];
+    return `<div class="mini"><div class="dt">${p ? `${p.m} ${p.d}<br>${p.w}` : 'TBA'}</div><div>${esc(s.festival && s.name ? s.name : s.venue.name)}<small>${esc(s.venue.city)} · ${s.distance} mi · ${fmtDrive(s.distance)}${s.price ? ' · ' + price(s.price) : ''}${sale ? ` · on sale ${esc(when(sale.at, s.timezone))}` : ''}</small></div><div>${s.url ? `<a class="tix" href="${esc(s.url)}" target="_blank" rel="noopener">Tickets</a>` : calUrl(s) ? `<a class="lnk" href="${esc(calUrl(s))}" target="_blank" rel="noopener">+ Cal</a>` : ''}</div></div>`; }).join('');
+  $('#sheetHost').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(name)}">
+    <button class="x" id="sheetX" aria-label="Close">✕</button>
+    <span class="tag ${a.tier === 'similar' ? 'sim' : 'dist'}">${a.tier === 'similar' ? 'Similar artist' : 'Your artist'}</span>
+    <h2 style="margin-top:8px">${esc(name)}</h2>
+    <div class="why">${why}</div>
+    ${shows.length ? `<div style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase;margin-bottom:2px">${shows.length} show${shows.length === 1 ? '' : 's'} within ${DATA.maxRadiusMiles} mi</div>${rows}` : `<div class="empty" style="padding:22px">${a.tmMatched === false ? 'No listings found for this name. Small shows sold through venue box offices or other ticket sites may not appear.' : `No shows within ${DATA.maxRadiusMiles} mi right now.`}</div>`}
+    <div class="acts" style="margin-top:16px">
+      <a class="lnk" href="https://open.spotify.com/search/${encodeURIComponent(name)}" target="_blank" rel="noopener">Open in Spotify</a>
+      <button class="lnk" id="muteBtn" style="cursor:pointer">${muted ? 'Unmute' : 'Mute this artist'}</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute);margin:12px 0 0">${muted ? 'Muted on this device. ' : ''}Muting hides an artist's shows here right away. To stop the emails too, the Setup tab adds muted artists to your config.</p>
+  </div></div>`;
+  $('#sheetX').onclick = closeSheet;
+  $('#scrim').onclick = (e) => { if (e.target.id === 'scrim') closeSheet(); };
+  $('#muteBtn').onclick = () => {
+    const k = norm(name);
+    S.muted = muted ? S.muted.filter((x) => x !== k) : [...S.muted, k];
+    store.set('muted', S.muted);
+    const names = store.get('mutedNames', {}); if (muted) delete names[k]; else names[k] = name; store.set('mutedNames', names);
+    syncMuteBox(); renderAll(); openArtist(name);
+  };
+}
+function closeSheet() { $('#sheetHost').innerHTML = ''; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-artist]'); if (b) { e.stopPropagation(); openArtist(b.dataset.artist); } });
+
+/* ───────── tabs & events ───────── */
+const TABS = ['radar', 'calendar', 'artists', 'setup'];
+function renderAll() { renderRadar(); renderCalendar(); renderArtists(); }
+function setTab(t, push = true) {
+  if (!TABS.includes(t)) t = 'radar';
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
+  TABS.forEach((k) => { $('#tab-' + k).hidden = k !== t; });
+  if (t === 'calendar') renderCalendar();
+  if (t === 'setup') renderSetup();
+  if (push) { try { history.replaceState(null, '', '#' + t); } catch {} }
+}
+$('nav.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+window.addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
+
+$('#radius').addEventListener('input', (e) => { S.radius = toR(+e.target.value); store.set('radius', S.radius); renderRadar(); });
+$('#presets').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b) return; S.radius = +b.dataset.r; store.set('radius', S.radius); renderRadar(); });
+$('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; store.set('filter', S.filter); renderRadar(); });
+$('#sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; S.sort = b.dataset.sort; store.set('sort', S.sort); renderRadar(); });
+$('#svg').addEventListener('click', (e) => {
+  const g = e.target.closest('.blip'); if (!g) return;
+  S.sel = g.dataset.id; renderRadar();
+  const el = document.getElementById('c-' + S.sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('#list').addEventListener('click', (e) => {
+  if (e.target.closest('a,button')) return;
+  const c = e.target.closest('.card'); if (!c) return;
+  S.sel = S.sel === c.dataset.id ? null : c.dataset.id; renderRadar();
+});
+$('#q').addEventListener('input', (e) => { S.q = e.target.value; renderArtists(); });
+$('#afilters').addEventListener('click', (e) => { const b = e.target.closest('[data-af]'); if (!b) return; S.afilter = b.dataset.af; renderArtists(); });
+async function copyText(txt, b) {
+  try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select & copy'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1500);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]'); if (b) { copyText($('#' + b.dataset.copy).textContent, b); return; }
+  const c = e.target.closest('[data-copyval]'); if (c) copyText(SECRET_VALUES[c.dataset.copyval] || '', c);
+});
+
+/* ───────── setup wizard ───────── */
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+const SCOPES = 'user-top-read user-follow-read user-library-read playlist-read-private playlist-read-collaborative';
+const SECRET_VALUES = {}; // held in memory for this visit only
+const DONE = { keys: false, spotify: false };
+let PLAYLIST_IDS = null;
+$('#redir').textContent = REDIRECT;
+$('#cid').value = store.get('clientId', '');
+const msg = (id, html, kind) => { $('#' + id).innerHTML = html ? `<div class="note${kind === 'err' ? ' err' : kind === 'good' ? ' good' : ''}">${html}</div>` : ''; };
+const PREVIEW_HINT = 'This page couldn’t reach the service. In a preview that’s expected; on your GitHub Pages copy this test works. An ad blocker can also cause it.';
+
+$('#tmTest').addEventListener('click', async () => {
+  const k = $('#tmk').value.trim(); if (!k) { msg('tmMsg', 'Paste your Consumer Key first.', 'err'); return; }
+  msg('tmMsg', 'Testing…');
+  try {
+    const r = await fetch(`https://app.ticketmaster.com/discovery/v2/attractions.json?keyword=radiohead&size=1&apikey=${encodeURIComponent(k)}`);
+    if (r.status === 401) { msg('tmMsg', 'Ticketmaster rejected this key. Copy the <b>Consumer Key</b> (not the Consumer Secret) from developer.ticketmaster.com → My Apps.', 'err'); return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    SECRET_VALUES.TICKETMASTER_KEY = k; DONE.keys = true;
+    msg('tmMsg', 'Works ✓', 'good'); renderSetup();
+  } catch { msg('tmMsg', PREVIEW_HINT, 'err'); }
+});
+$('#lfTest').addEventListener('click', async () => {
+  const k = $('#lfk').value.trim(); if (!k) { msg('lfMsg', 'Paste your API key first, or skip this one.', 'err'); return; }
+  msg('lfMsg', 'Testing…');
+  try {
+    const r = await fetch(`https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar&artist=Radiohead&limit=1&api_key=${encodeURIComponent(k)}&format=json`);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) { msg('lfMsg', 'Last.fm rejected this key. Copy the <b>API key</b> (not the shared secret) from last.fm/api/accounts.', 'err'); return; }
+    SECRET_VALUES.LASTFM_KEY = k;
+    msg('lfMsg', 'Works ✓', 'good'); renderSetup();
+  } catch { msg('lfMsg', PREVIEW_HINT, 'err'); }
+});
+
+$('#connect').addEventListener('click', () => {
+  const id = $('#cid').value.trim(), sec = $('#csec').value.trim();
+  if (!/^[a-f0-9]{32}$/i.test(id) || !/^[a-f0-9]{32}$/i.test(sec)) { msg('authMsg', 'Client ID and Client Secret are each 32 characters, from your app’s Settings page on developer.spotify.com.', 'err'); return; }
+  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  store.set('clientId', id); ss.set('sec', sec); ss.set('state', st);
+  const u = new URL('https://accounts.spotify.com/authorize');
+  u.search = new URLSearchParams({ client_id: id, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES, state: st, show_dialog: 'true' });
+  location.href = u.toString();
+});
+
+async function finishAuth() {
+  const p = new URLSearchParams(location.search);
+  const code = p.get('code'), err = p.get('error');
+  if (!code && !err) return;
+  setTab('setup');
+  history.replaceState(null, '', location.pathname + '#setup');
+  if (err) { msg('authMsg', `Spotify said: ${esc(err)}`, 'err'); return; }
+  if (p.get('state') !== ss.get('state')) { msg('authMsg', 'That sign-in link didn’t match this tab. Try Connect again.', 'err'); return; }
+  const id = store.get('clientId', ''), sec = ss.get('sec');
+  ss.del('sec'); ss.del('state');
+  msg('authMsg', 'Connecting…');
+  try {
+    const r = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: id, client_secret: sec }),
+    });
+    const tok = await r.json();
+    if (!r.ok) throw new Error(tok.error_description || tok.error || r.status);
+    SECRET_VALUES.SPOTIFY_CLIENT_ID = id; SECRET_VALUES.SPOTIFY_CLIENT_SECRET = sec; SECRET_VALUES.SPOTIFY_REFRESH_TOKEN = tok.refresh_token;
+    DONE.spotify = true;
+    msg('authMsg', 'Connected ✓ Your three Spotify values are ready to copy in step 4.', 'good');
+    $('#resultPanel').hidden = false;
+    renderSetup();
+    await loadPlaylists(tok.access_token);
+  } catch (e) {
+    msg('authMsg', `Couldn’t finish in the browser (${esc(e.message)}). Fallback: on a computer with Node, run<br><code>SPOTIFY_CLIENT_ID=… SPOTIFY_CLIENT_SECRET=… node radar.mjs exchange ${esc(code)} ${esc(REDIRECT)}</code><br>within a few minutes. The code expires quickly.`, 'err');
+  }
+}
+
+async function loadPlaylists(token) {
+  const h = { headers: { Authorization: 'Bearer ' + token } };
+  try {
+    const me = await (await fetch('https://api.spotify.com/v1/me', h)).json();
+    let url = 'https://api.spotify.com/v1/me/playlists?limit=50', all = [];
+    while (url && all.length < 300) { const d = await (await fetch(url, h)).json(); all = all.concat(d.items || []); url = d.next; }
+    all = all.filter(Boolean);
+    const mine = (pl) => pl.owner?.id === me.id || pl.collaborative;
+    all.sort((a, b) => mine(b) - mine(a));
+    $('#playlists').innerHTML = all.map((pl) => `<label class="pl"><input type="checkbox" value="${esc(pl.id)}">
+      <span>${esc(pl.name)}<br><small>${mine(pl) ? (pl.collaborative ? 'collaborative' : 'yours') : 'by ' + esc(pl.owner?.display_name || 'someone else')}</small></span></label>`).join('') || '<p>No playlists found. That’s fine: top artists, follows and liked songs are still used.</p>';
+    PLAYLIST_IDS = [];
+    $('#playlists').addEventListener('change', () => { PLAYLIST_IDS = [...document.querySelectorAll('#playlists input:checked')].map((i) => i.value); renderSetup(); });
+  } catch { $('#playlists').innerHTML = '<p>Couldn’t load your playlists. You can paste playlist links into config.json by hand.</p>'; }
+}
+
+const lines = (id) => $('#' + id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+function syncMuteBox() {
+  const names = store.get('mutedNames', {});
+  const have = new Set(lines('cMute').map(norm));
+  const add = S.muted.filter((k) => !have.has(k)).map((k) => names[k] || k);
+  const keep = lines('cMute').filter((n) => S.muted.includes(norm(n)) || !Object.keys(names).includes(norm(n)));
+  $('#cMute').value = [...keep, ...add].join('\n');
+}
+function buildConfig() {
+  const alertR = Math.max(5, +$('#cAlert').value || 60), maxR = Math.max(alertR, +$('#cMax').value || 250);
+  const cfg = {
+    home: DATA.home || { name: 'Santa Monica, CA', lat: 34.0195, lon: -118.4912 },
+    maxRadiusMiles: maxR,
+    alertRadiusMiles: alertR,
+    monthsAhead: 12,
+    reminderDays: 14,
+    onsaleAlertHours: $('#cSale').checked ? 48 : 0,
+    email: $('#cMode').value === 'weekly' ? { mode: 'weekly', digestDay: $('#cDay').value } : { mode: 'instant' },
+    playlists: PLAYLIST_IDS || ['PASTE_PLAYLIST_LINK_OR_ID_HERE'],
+    topArtists: { enabled: true, ranges: ['short_term', 'medium_term', 'long_term'] },
+    followedArtists: { enabled: $('#cFollow').checked },
+    likedSongs: { enabled: $('#cLiked').checked, maxTracks: 2000 },
+    similarArtists: { enabled: true, seedCount: 25, perArtist: 3, maxTotal: 60 },
+    muteArtists: lines('cMute'),
+    extraArtists: lines('cExtra'),
+    maxArtists: 400,
+  };
+  return JSON.stringify(cfg, null, 2).replace(/\[\n\s+("short_term"),\n\s+("medium_term"),\n\s+("long_term")\n\s+\]/, '[$1, $2, $3]');
+}
+function renderSetup() {
+  $('#cDay').disabled = $('#cMode').value !== 'weekly';
+  $('#cfg').textContent = buildConfig();
+  $('#st1').classList.toggle('ok', DONE.keys); $('#st1').textContent = DONE.keys ? '✓' : '1';
+  $('#st2').classList.toggle('ok', DONE.spotify); $('#st2').textContent = DONE.spotify ? '✓' : '2';
+  const SEC = [
+    ['SPOTIFY_CLIENT_ID', 'From your Spotify app’s Settings page'], ['SPOTIFY_CLIENT_SECRET', 'Same page, under “View client secret”'],
+    ['SPOTIFY_REFRESH_TOKEN', 'Appears here after Connect Spotify in step 2'], ['TICKETMASTER_KEY', 'Your Ticketmaster Consumer Key'],
+    ['MAIL_USERNAME', 'Your Gmail address. Alerts are sent from and to it'], ['MAIL_PASSWORD', 'A 16-character Gmail app password (myaccount.google.com/apppasswords), not your normal password'],
+    ['LASTFM_KEY', 'Optional. Turns on similar artists'], ['MAIL_TO', 'Optional. Only if alerts should go to a different address'], ['SEATGEEK_CLIENT_ID', 'Optional. Adds SeatGeek as a second ticket source, if SeatGeek gives you API access'],
+  ];
+  $('#secrets').innerHTML = SEC.map(([k, hint]) => `<div class="sec"><div><code>${k}</code><small>${esc(hint)}</small></div><div>${SECRET_VALUES[k] ? `<button class="btn ghost" data-copyval="${k}">Copy</button>` : ''}</div></div>`).join('');
+}
+['cAlert', 'cMax', 'cMode', 'cDay', 'cLiked', 'cFollow', 'cSale', 'cMute', 'cExtra'].forEach((id) => $('#' + id).addEventListener('input', renderSetup));
+
+/* ───────── boot ───────── */
+async function load() {
+  try {
+    const r = await fetch('shows.json', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    if (!Array.isArray(d.shows)) throw 0;
+    return d;
+  } catch { return demoData(); }
+}
+
+(async () => {
+  DATA = await load();
+  MAX_R = Math.max(25, DATA.maxRadiusMiles || 250);
+  if (!store.get('radius', null)) S.radius = Math.min(DATA.alertRadiusMiles || 60, MAX_R);
+  S.radius = Math.max(MIN_R, Math.min(MAX_R, S.radius));
+  if (!FILTERS.some((f) => f[0] === S.filter)) S.filter = 'all';
+  try { buildMap(DATA.home); } catch { MAP = null; }
+  if (DATA.demo) {
+    $('#badge').textContent = 'Demo data'; $('#badge').classList.add('demo');
+    if (!/github\.io$/.test(location.hostname) && !/^(localhost|127\.)/.test(location.hostname)) $('#artifactNote').hidden = false;
+  }
+  if (DATA.notices?.length) { $('#notice').innerHTML = DATA.notices.map((n) => '⚠️ ' + esc(n)).join('<br>'); $('#notice').hidden = false; }
+  $('#sub').textContent = `${DATA.home?.name || 'Home'} · updated ${ago(DATA.generatedAt)}`;
+  const src = ['Ticketmaster', ...(DATA.shows.some((s) => s.source === 'seatgeek' || s.altUrl) ? ['SeatGeek'] : [])].join(' and ');
+  $('#foot').innerHTML = `${DATA.demo ? 'Demo: fictional bands at real venues. Run the GitHub workflow to load your real shows.<br>' : ''}Distances are straight-line from home. Drive times are rough estimates without traffic. Shows from ${src}${DATA.stats?.similar ? ' · similar artists from Last.fm' : ''} · artists from Spotify · map outlines from Natural Earth.`;
+  $('#cAlert').value = DATA.alertRadiusMiles || 60; $('#cMax').value = DATA.maxRadiusMiles || 250;
+  if (DATA.emailMode === 'weekly') $('#cMode').value = 'weekly';
+  syncMuteBox();
+  renderAll(); renderSetup();
+  setTab(location.hash.slice(1) || 'radar', false);
+  finishAuth();
+})();
+})();
+</script>
+</body>
+</html>
