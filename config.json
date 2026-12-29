@@ -1,0 +1,19 @@
+{
+  "home": { "name": "Santa Monica, CA", "lat": 34.0195, "lon": -118.4912 },
+  "maxRadiusMiles": 250,
+  "alertRadiusMiles": 60,
+  "monthsAhead": 12,
+  "reminderDays": 14,
+  "onsaleAlertHours": 48,
+  "email": { "mode": "instant" },
+  "playlists": [
+    "PASTE_PLAYLIST_LINK_OR_ID_HERE"
+  ],
+  "topArtists": { "enabled": true, "ranges": ["short_term", "medium_term", "long_term"] },
+  "followedArtists": { "enabled": true },
+  "likedSongs": { "enabled": true, "maxTracks": 2000 },
+  "similarArtists": { "enabled": true, "seedCount": 25, "perArtist": 3, "maxTotal": 60 },
+  "muteArtists": [],
+  "extraArtists": [],
+  "maxArtists": 400
+}
