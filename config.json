@@ -1,18 +1,74 @@
 {
-  "home": { "name": "Santa Monica, CA", "lat": 34.0195, "lon": -118.4912 },
+  "home": {
+    "name": "Santa Monica, CA",
+    "lat": 34.0195,
+    "lon": -118.4912
+  },
   "maxRadiusMiles": 250,
   "alertRadiusMiles": 60,
   "monthsAhead": 12,
   "reminderDays": 14,
   "onsaleAlertHours": 48,
-  "email": { "mode": "instant" },
+  "email": {
+    "mode": "instant"
+  },
   "playlists": [
-    "PASTE_PLAYLIST_LINK_OR_ID_HERE"
+    "0GWPpOoWlJ9cXzBqW120V3",
+    "2RBKTyXVKM2UtI0FY5wuci",
+    "1tUsAKXvNJ9fRHwzpeVwv9",
+    "3AOh0Q9MkqNKhdnUdeLlhB",
+    "2ULLEdMWHTYLEhNbaclKwS",
+    "5ulMNA3ICbauDPhLsHoNJM",
+    "43WZIyK7XDd33X9UvliCIO",
+    "63tIa6MtxL4MjrISvYenKs",
+    "0RLz5X1CK4YJzrWxy6oNvj",
+    "5FI8rn340FgsOB7B8Ic0DZ",
+    "6IKQrtMc4c00YzONcUt7QH",
+    "6Ogz7nHlyqvM7fF3MQuc6L",
+    "1HOSnYU1RgBLgJcI9V7HuS",
+    "6hyIAxKVYm38T50KUZkNeW",
+    "1tNAVWQpaIf25lS06brAcX",
+    "721RJxJIbmyKYSVUvXgtgp",
+    "3LFIBdP7eZXJKqf3guepZ1",
+    "49q6I7yogDTtX7Ur0yMe8X",
+    "31uSi3T52m00gqt4MwuZNM",
+    "0r2BKpLXjIMAtup3U72qYT",
+    "6xJhpfKqD8aq8ctslCQX0V",
+    "0lWZpfO5EGihwXIrdKIXnm",
+    "4jI0w5igu774l980bztksb",
+    "5eSePKblc8XU3iPc4x7eCN",
+    "3ZrIRwh11hu5L9XC42ohmm",
+    "5h1oEk4W9KVMHkOd8WWWlC",
+    "62bReXvmroQzQfEUuTNe3Y",
+    "6vDGVr652ztNWKZuHvsFvx",
+    "0XDE23YqYma20pCJ98tK0h",
+    "1HVP7E8RkpieiGSxvATJbU",
+    "11X76c5MphTG1VgKmC7hgb",
+    "1RRW1OBJEC0Yn8sUhmL2hb",
+    "6dLIMB07fAEgVRVBRtodgf",
+    "3FPG9ZbdKeWf2BHjs29XqJ",
+    "7tI15sEAA2Hu8VBUvsmzC0",
+    "5bak7hpdivG9YHQFdkBgwB",
+    "51NymjOiBZ46T8xR7AwunK",
+    "1GmSQ3wgp7BUiq0n3VdQgK"
   ],
-  "topArtists": { "enabled": true, "ranges": ["short_term", "medium_term", "long_term"] },
-  "followedArtists": { "enabled": true },
-  "likedSongs": { "enabled": true, "maxTracks": 2000 },
-  "similarArtists": { "enabled": true, "seedCount": 25, "perArtist": 3, "maxTotal": 60 },
+  "topArtists": {
+    "enabled": true,
+    "ranges": ["short_term", "medium_term", "long_term"]
+  },
+  "followedArtists": {
+    "enabled": true
+  },
+  "likedSongs": {
+    "enabled": true,
+    "maxTracks": 2000
+  },
+  "similarArtists": {
+    "enabled": true,
+    "seedCount": 25,
+    "perArtist": 3,
+    "maxTotal": 60
+  },
   "muteArtists": [],
   "extraArtists": [],
   "maxArtists": 400
